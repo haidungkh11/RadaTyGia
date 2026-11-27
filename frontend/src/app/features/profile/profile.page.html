@@ -1,0 +1,113 @@
+@if (user(); as u) {
+  <div class="row">
+    <div class="col-xl-4 col-lg-5">
+      <div class="card earning-card bg-secondary-dark text-white overflow-hidden">
+        <span class="round secondary-round small"></span>
+        <span class="round secondary-round big"></span>
+        <div class="card-body text-center py-4">
+          <span class="user-initials mx-auto mb-3" style="width: 72px; height: 72px; font-size: 1.6rem">{{ initials() }}</span>
+          <h4 class="text-white mb-1">{{ u.fullName }}</h4>
+          <p class="mb-2 opacity-75">&#64;{{ u.username }}</p>
+          <span class="badge bg-white text-secondary">{{ u.role }} · {{ roleLabel() }}</span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-body">
+          <h5 class="mb-3">Quyền được cấp</h5>
+          <div class="d-flex flex-wrap gap-1">
+            @for (p of u.permissions; track p) {
+              <code class="badge bg-light-primary fw-normal">{{ p }}</code>
+            } @empty {
+              <span class="text-muted">Không có quyền nào.</span>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-xl-8 col-lg-7">
+      <div class="card">
+        <div class="card-body">
+          <h4 class="mb-1">Thông tin cá nhân</h4>
+          <p class="text-muted mb-3">Tên đăng nhập và quyền không tự đổi được.</p>
+          <form [formGroup]="infoForm" (ngSubmit)="saveInfo()" novalidate>
+            <div class="row g-2">
+              <div class="col-md-6">
+                <div class="form-floating">
+                  <input id="pf-fullname" class="form-control" formControlName="fullName" placeholder="x"
+                    autocomplete="name" [class.is-invalid]="invalid('info', 'fullName')" />
+                  <label for="pf-fullname">Họ và tên</label>
+                  <div class="invalid-feedback">Vui lòng nhập họ tên (tối đa 100 ký tự).</div>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="form-floating">
+                  <input id="pf-email" type="email" class="form-control" formControlName="email" placeholder="x"
+                    autocomplete="email" [class.is-invalid]="invalid('info', 'email')" />
+                  <label for="pf-email">Email</label>
+                  <div class="invalid-feedback">Email không hợp lệ.</div>
+                </div>
+              </div>
+            </div>
+            @if (infoError(); as e) {
+              <div class="alert alert-danger mt-3 mb-0" role="alert">{{ e }}</div>
+            }
+            <div class="text-end mt-3">
+              <button type="submit" class="btn btn-secondary" [disabled]="savingInfo() || infoForm.pristine">
+                @if (savingInfo()) {
+                  <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                }
+                Lưu thay đổi
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-body">
+          <h4 class="mb-1">Đổi mật khẩu</h4>
+          <p class="text-muted mb-3">Sau khi đổi, bạn sẽ được đăng xuất khỏi mọi thiết bị.</p>
+          <form [formGroup]="passwordForm" (ngSubmit)="changePassword()" novalidate>
+            <div class="form-floating mb-2">
+              <input id="pf-current" type="password" class="form-control" formControlName="currentPassword"
+                autocomplete="current-password" placeholder="x" [class.is-invalid]="invalid('password', 'currentPassword')" />
+              <label for="pf-current">Mật khẩu hiện tại</label>
+              <div class="invalid-feedback">Vui lòng nhập mật khẩu hiện tại.</div>
+            </div>
+            <div class="row g-2">
+              <div class="col-md-6">
+                <div class="form-floating">
+                  <input id="pf-new" type="password" class="form-control" formControlName="newPassword"
+                    autocomplete="new-password" placeholder="x" [class.is-invalid]="invalid('password', 'newPassword')" />
+                  <label for="pf-new">Mật khẩu mới</label>
+                  <div class="invalid-feedback">8–72 ký tự.</div>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="form-floating">
+                  <input id="pf-confirm" type="password" class="form-control" formControlName="confirmPassword"
+                    autocomplete="new-password" placeholder="x"
+                    [class.is-invalid]="passwordForm.controls.confirmPassword.touched && passwordForm.hasError('passwordMismatch')" />
+                  <label for="pf-confirm">Nhập lại mật khẩu mới</label>
+                  <div class="invalid-feedback">Mật khẩu nhập lại không khớp.</div>
+                </div>
+              </div>
+            </div>
+            @if (passwordError(); as e) {
+              <div class="alert alert-danger mt-3 mb-0" role="alert">{{ e }}</div>
+            }
+            <div class="text-end mt-3">
+              <button type="submit" class="btn btn-warning" [disabled]="savingPassword()">
+                @if (savingPassword()) {
+                  <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                }
+                Đổi mật khẩu
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+}

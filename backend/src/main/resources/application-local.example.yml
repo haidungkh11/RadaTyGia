@@ -1,0 +1,20 @@
+# Copy to application-local.yml (git-ignored) and run with SPRING_PROFILES_ACTIVE=local.
+# Placeholders only; never commit real credentials.
+server:
+  port: 8090   # 8080 is often taken locally; frontend/proxy.conf.json points here
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5433/radartygia   # compose.dev.yaml Postgres
+    username: radartygia
+    password: change-me-local-only
+
+app:
+  jwt:
+    secret: change-me-local-only-random-secret-at-least-32-bytes
+  bootstrap:
+    admin:
+      username: admin
+      password: change-me-admin-12chars
+      email: admin@localhost.invalid
+  cors:
+    allowed-origins: http://localhost:4200

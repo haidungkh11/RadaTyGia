@@ -1,0 +1,136 @@
+@if (user(); as u) {
+  <div class="row">
+    <!-- Welcome -->
+    <div class="col-xl-4 col-md-6">
+      <div class="card earning-card bg-secondary-dark text-white overflow-hidden">
+        <span class="round secondary-round small"></span>
+        <span class="round secondary-round big"></span>
+        <div class="card-body">
+          <div class="avatar avatar-lg"><i class="text-white ti ti-user-circle f-24" aria-hidden="true"></i></div>
+          <span class="text-white d-block f-26 f-w-500 my-2 text-truncate">{{ u.fullName }}</span>
+          <p class="mb-0 opacity-75">Xin chào! Bạn đang đăng nhập với quyền {{ u.role }}</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Project -->
+    <div class="col-xl-4 col-md-6">
+      <div class="card earning-card bg-primary-dark text-white overflow-hidden">
+        <span class="round primary-round small"></span>
+        <span class="round primary-round big"></span>
+        <div class="card-body">
+          <div class="avatar avatar-lg"><i class="text-white ti ti-radar-2 f-24" aria-hidden="true"></i></div>
+          <span class="text-white d-block f-26 f-w-500 my-2 text-truncate">
+            @switch (info().status) {
+              @case ('loading') {
+                <span class="spinner-border spinner-border-sm" aria-label="Đang tải"></span>
+              }
+              @case ('error') {
+                <span class="f-16">Không tải được</span>
+              }
+              @default {
+                {{ projectName() }}
+              }
+            }
+          </span>
+          <p class="mb-0 opacity-75">Dự án · <code class="text-white opacity-75">GET /api/v1/info</code></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Small stat cards -->
+    <div class="col-xl-4 col-md-12">
+      <div class="card total-income-card overflow-hidden bg-primary-dark text-white">
+        <div class="card-body">
+          <div class="d-flex align-items-center">
+            <div class="avatar avatar-lg icon m-r-5"><i class="text-white ti ti-shield-check f-24" aria-hidden="true"></i></div>
+            <div class="ms-2">
+              <h4 class="text-white f-w-600 mb-1">{{ u.role }} · {{ roleLabel() }}</h4>
+              <p class="mb-0 opacity-75 text-sm">Quyền truy cập</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="card total-income-card warning overflow-hidden">
+        <div class="card-body">
+          <div class="d-flex align-items-center">
+            <div class="avatar avatar-lg icon-warning m-r-5"><i class="text-warning ti ti-users f-24" aria-hidden="true"></i></div>
+            <div class="ms-2">
+              @if (userCount(); as count) {
+                <h4 class="f-w-600 mb-1">
+                  @switch (count.status) {
+                    @case ('loading') { … }
+                    @case ('error') { — }
+                    @default { {{ userTotal() }} }
+                  }
+                </h4>
+                <p class="mb-0 text-muted text-sm">Tổng số tài khoản</p>
+              } @else {
+                <h4 class="f-w-600 mb-1">{{ u.createdAt | date: 'dd/MM/yyyy' }}</h4>
+                <p class="mb-0 text-muted text-sm">Ngày tạo tài khoản</p>
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Daily changes of cost prices and the gap curve (real data only, per permission) -->
+    @if (showCharts) {
+      <div class="col-12">
+        <app-daily-charts />
+      </div>
+    }
+
+    <!-- Rates (no data source yet: never show invented numbers) -->
+    <div class="col-xl-8 col-md-12">
+      <div class="card">
+        <div class="card-body">
+          <div class="d-flex align-items-center justify-content-between mb-3">
+            <div>
+              <h4 class="mb-0">Tỷ giá mới nhất</h4>
+              <small class="text-muted">Tỷ giá tham khảo theo cặp BASE/QUOTE</small>
+            </div>
+            <span class="badge bg-light-warning">Chưa kết nối nguồn</span>
+          </div>
+          <div class="text-center py-5 rounded bg-light-secondary">
+            <div class="avatar avatar-xl bg-white mx-auto mb-3">
+              <i class="ti ti-database-off text-secondary f-28" aria-hidden="true"></i>
+            </div>
+            <h5 class="mb-1">Chưa có dữ liệu tỷ giá</h5>
+            <p class="text-muted mb-0 px-3">
+              Nhà cung cấp dữ liệu chưa được chọn. Biểu đồ và bảng tỷ giá sẽ xuất hiện tại đây khi có nguồn chính thức.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Account -->
+    <div class="col-xl-4 col-md-12">
+      <div class="card">
+        <div class="card-body">
+          <h4 class="mb-3">Thông tin tài khoản</h4>
+          <ul class="list-group list-group-flush">
+            <li class="list-group-item px-0 d-flex justify-content-between">
+              <span class="text-muted">Tên đăng nhập</span><span class="fw-medium">{{ u.username }}</span>
+            </li>
+            <li class="list-group-item px-0 d-flex justify-content-between gap-3">
+              <span class="text-muted">Email</span><span class="fw-medium text-truncate">{{ u.email }}</span>
+            </li>
+            <li class="list-group-item px-0 d-flex justify-content-between">
+              <span class="text-muted">Quyền</span>
+              <span class="badge bg-light-secondary">{{ u.role }} · {{ roleLabel() }}</span>
+            </li>
+            <li class="list-group-item px-0 d-flex justify-content-between">
+              <span class="text-muted">Trạng thái</span>
+              <span class="badge" [class]="u.status === 'ACTIVE' ? 'bg-light-success' : 'bg-light-danger'">
+                {{ u.status === 'ACTIVE' ? 'Hoạt động' : 'Đã khóa' }}
+              </span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+}

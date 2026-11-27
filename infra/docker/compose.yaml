@@ -1,0 +1,61 @@
+# Local / initial deployment topology. Not a production configuration (no TLS, no secret manager).
+# Usage (from repo root):
+#   docker compose -f infra/docker/compose.yaml --env-file .env up -d --build
+# Never run `down -v` unless you intend to delete the database volume.
+name: radar-ty-gia
+
+services:
+  postgres:
+    image: postgres:18.1-alpine   # keep in sync with backend TestcontainersConfiguration.POSTGRES_IMAGE
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    networks: [internal]
+    # No published ports: the database is reachable only on the private network.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ../../backend
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
+      DB_USERNAME: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      APP_CORS_ALLOWED_ORIGINS: ${APP_CORS_ALLOWED_ORIGINS:-}
+      APP_JWT_SECRET: ${APP_JWT_SECRET:?set APP_JWT_SECRET (>= 32 bytes) in .env}
+      # Keep true: browsers accept Secure cookies on http://localhost / 127.0.0.1, and production uses HTTPS.
+      APP_REFRESH_COOKIE_SECURE: ${APP_REFRESH_COOKIE_SECURE:-true}
+      APP_API_DOCS_ENABLED: ${APP_API_DOCS_ENABLED:-false}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [internal]
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ../../frontend
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-8081}:8080"
+    networks: [internal]
+    restart: unless-stopped
+
+networks:
+  internal:
+
+volumes:
+  pgdata:

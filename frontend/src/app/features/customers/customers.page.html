@@ -1,0 +1,116 @@
+<div class="card">
+  <div class="card-body">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+      <div>
+        <h4 class="mb-0">Khách hàng</h4>
+        <small class="text-muted">
+          @if (isHeadOffice()) {
+            Khách hàng doanh nghiệp của mọi chi nhánh
+          } @else {
+            Khách hàng của {{ myBranch() ?? 'chi nhánh của bạn' }} — cả team KDNT dùng chung
+          }
+        </small>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        @if (canManage()) {
+          <button type="button" class="btn btn-secondary d-inline-flex align-items-center gap-1" (click)="openCreate()">
+            <i class="ti ti-user-plus" aria-hidden="true"></i> Thêm khách hàng
+          </button>
+        }
+        @if (canImport()) {
+          <button type="button" class="btn btn-outline-secondary d-inline-flex align-items-center gap-1" (click)="importOpen.set(true)">
+            <i class="ti ti-file-spreadsheet" aria-hidden="true"></i> Nạp Excel
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="row g-2 mb-3">
+      <div class="col-md-6">
+        <div class="input-group">
+          <span class="input-group-text bg-white"><i class="ti ti-search" aria-hidden="true"></i></span>
+          <input type="search" class="form-control" [formControl]="search" maxlength="100"
+            placeholder="Tìm theo CIF hoặc tên doanh nghiệp…" aria-label="Tìm khách hàng" />
+        </div>
+      </div>
+      @if (isHeadOffice() && branches().length > 0) {
+        <div class="col-md-4">
+          <select #branchSel class="form-select" aria-label="Lọc theo chi nhánh" (change)="setBranch(branchSel.value)">
+            <option value="">Tất cả chi nhánh</option>
+            @for (b of branches(); track b.id) {
+              <option [value]="b.id">{{ b.code }} · {{ b.name }}</option>
+            }
+          </select>
+        </div>
+      }
+    </div>
+
+    @switch (state().status) {
+      @case ('loading') {
+        <div class="text-center py-5 text-muted">
+          <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Đang tải…
+        </div>
+      }
+      @case ('error') {
+        <div class="alert alert-danger d-flex align-items-center justify-content-between" role="alert">
+          <span>{{ errorMessage() }}</span>
+          <button type="button" class="btn btn-sm btn-outline-danger" (click)="refresh()">Thử lại</button>
+        </div>
+      }
+      @case ('ok') {
+        @let result = pageData()!;
+        @if (result.items.length === 0) {
+          <div class="text-center py-5 rounded bg-light-primary">
+            <i class="ti ti-building-store f-28 text-primary" aria-hidden="true"></i>
+            <p class="mb-0 mt-2">Chưa có khách hàng nào. Thêm trực tiếp hoặc dùng nút Nạp Excel.</p>
+          </div>
+        } @else {
+          <div class="table-responsive">
+            <table class="table table-hover mb-3">
+              <thead>
+                <tr>
+                  <th scope="col">Khách hàng</th>
+                  <th scope="col">Chi nhánh</th>
+                  <th scope="col">Phụ trách</th>
+                  <th scope="col">Nguồn thu</th>
+                  <th scope="col" class="text-end">Hạn mức phái sinh còn (USD)</th>
+                  <th scope="col" class="text-end">Hồ sơ</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (c of result.items; track c.id) {
+                  <tr>
+                    <td>
+                      <div class="fw-medium">{{ c.name }}</div>
+                      <small class="text-muted">{{ c.cif }} · {{ c.segment }}</small>
+                    </td>
+                    <td>{{ c.branchCode }}</td>
+                    <td>{{ c.primaryRmName ?? '—' }}</td>
+                    <td>{{ c.mainRevenueCurrency }}</td>
+                    <td class="text-end">{{ formatAmount(c.derivativeLimitUsd) }}</td>
+                    <td class="text-end">
+                      <a class="btn btn-icon bg-light-primary" [routerLink]="['/customers', c.id]" title="Xem hồ sơ"
+                        [attr.aria-label]="'Xem hồ sơ ' + c.cif">
+                        <i class="ti ti-eye" aria-hidden="true"></i>
+                      </a>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+        <app-pagination [page]="result.page" [size]="result.size" [total]="result.totalItems" (pageChange)="page.set($event)" />
+      }
+    }
+  </div>
+</div>
+
+<app-customer-editor-dialog [open]="editorOpen()" [customer]="editing()" [branches]="activeBranches()"
+  (closed)="editorOpen.set(false)" (saved)="onSaved($event)" />
+
+<app-excel-import-dialog [open]="importOpen()" path="customers/import" title="Nạp Excel khách hàng"
+  templateName="mau_khach_hang.xlsx"
+  description="File gồm các sheet khach_hang (thêm mới / cập nhật theo CIF), nghia_vu_tttm và khoan_vay. Có thể chỉ gửi một vài sheet."
+  warning="Sheet nghia_vu_tttm / khoan_vay có trong file sẽ thay toàn bộ nghĩa vụ / khoản vay đang có (kể cả dòng nhập tay); khách hàng không bị xóa."
+  (closed)="importOpen.set(false)" (applied)="onImported()" />

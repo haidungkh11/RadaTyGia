@@ -1,0 +1,206 @@
+// Colors follow the Berry preset-1 palette (primary #2196f3, secondary #673ab7, body #e3f2fd).
+:host {
+  display: block;
+}
+
+.auth-page {
+  display: flex;
+  min-height: 100vh;
+  background: #e3f2fd;
+}
+
+.auth-hero {
+  position: relative;
+  flex: 1 1 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48px;
+  overflow: hidden;
+  color: #fff;
+  background: linear-gradient(140deg, #1c76da 0%, #2196f3 35%, #673ab7 100%);
+
+  @media (max-width: 991.98px) {
+    display: none;
+  }
+}
+
+.orb {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+
+  &.orb-1 {
+    width: 420px;
+    height: 420px;
+    top: -140px;
+    right: -120px;
+    background: rgba(255, 255, 255, 0.12);
+  }
+
+  &.orb-2 {
+    width: 300px;
+    height: 300px;
+    bottom: -110px;
+    left: -80px;
+    border: 28px solid rgba(255, 255, 255, 0.1);
+  }
+
+  &.orb-3 {
+    width: 140px;
+    height: 140px;
+    bottom: 22%;
+    right: 12%;
+    border: 3px solid rgba(255, 255, 255, 0.35);
+  }
+}
+
+.hero-content {
+  position: relative;
+  z-index: 1;
+  max-width: 460px;
+}
+
+.hero-logo ::ng-deep .brand-text,
+.hero-logo ::ng-deep .brand-text small {
+  color: #fff;
+}
+
+.hero-title {
+  margin: 32px 0 12px;
+  font-size: 2.1rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #fff;
+}
+
+.hero-sub {
+  margin-bottom: 24px;
+  font-size: 1rem;
+  opacity: 0.85;
+}
+
+.hero-features {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 32px;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-weight: 500;
+  }
+
+  i {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    font-size: 18px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.18);
+  }
+}
+
+.hero-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 20px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(6px);
+
+  &-title {
+    font-weight: 600;
+  }
+
+  &-sub {
+    font-size: 0.85rem;
+    opacity: 0.8;
+  }
+}
+
+.radar {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+
+  .ring {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    border-radius: 50%;
+    border: 1.5px solid rgba(255, 255, 255, 0.5);
+  }
+
+  .r2 {
+    width: 66%;
+    height: 66%;
+  }
+
+  .r3 {
+    width: 33%;
+    height: 33%;
+  }
+
+  .sweep {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: conic-gradient(from 0deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 30%);
+    animation: radar-sweep 3s linear infinite;
+  }
+
+  .dot {
+    position: absolute;
+    top: 22%;
+    right: 26%;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #ffc107;
+    box-shadow: 0 0 8px #ffc107;
+  }
+}
+
+@keyframes radar-sweep {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .radar .sweep {
+    animation: none;
+  }
+}
+
+.auth-side {
+  flex: 1 1 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 460px;
+  border: 0;
+  border-radius: 16px;
+  box-shadow: 0 12px 40px rgba(33, 150, 243, 0.12);
+
+  .card-body {
+    padding: 36px 32px;
+
+    @media (max-width: 575.98px) {
+      padding: 28px 20px;
+    }
+  }
+}

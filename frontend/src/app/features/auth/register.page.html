@@ -1,0 +1,75 @@
+<app-auth-shell title="Tạo tài khoản" subtitle="Đăng ký để bắt đầu theo dõi tỷ giá">
+  <div class="alert bg-light-primary border-0 d-flex gap-2 small" role="note">
+    <i class="ti ti-info-circle mt-1" aria-hidden="true"></i>
+    <span>Tài khoản mới có quyền <strong>Khách hàng (KH)</strong>. Quyền CN/TSC do Trụ sở chính cấp.</span>
+  </div>
+
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div class="row g-2">
+      <div class="col-sm-6">
+        <div class="form-floating mb-2">
+          <input id="reg-username" type="text" class="form-control" formControlName="username"
+            autocomplete="username" placeholder="Tên đăng nhập" [class.is-invalid]="invalid('username')" required />
+          <label for="reg-username">Tên đăng nhập</label>
+          <div class="invalid-feedback">
+            {{ fieldErrors()['username'] ?? '3–50 ký tự: chữ, số, . _ -' }}
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6">
+        <div class="form-floating mb-2">
+          <input id="reg-fullname" type="text" class="form-control" formControlName="fullName"
+            autocomplete="name" placeholder="Họ và tên" [class.is-invalid]="invalid('fullName')" required />
+          <label for="reg-fullname">Họ và tên</label>
+          <div class="invalid-feedback">Vui lòng nhập họ tên (tối đa 100 ký tự).</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-floating mb-2">
+      <input id="reg-email" type="email" class="form-control" formControlName="email" autocomplete="email"
+        placeholder="Email" [class.is-invalid]="invalid('email')" required />
+      <label for="reg-email">Email</label>
+      <div class="invalid-feedback">{{ fieldErrors()['email'] ?? 'Email không hợp lệ.' }}</div>
+    </div>
+
+    <div class="form-floating mb-2">
+      <input id="reg-password" type="password" class="form-control" formControlName="password"
+        autocomplete="new-password" placeholder="Mật khẩu" [class.is-invalid]="invalid('password')" required />
+      <label for="reg-password">Mật khẩu</label>
+      <div class="invalid-feedback">Mật khẩu phải từ 8 đến 72 ký tự.</div>
+    </div>
+
+    <div class="form-floating mb-3">
+      <input id="reg-confirm" type="password" class="form-control" formControlName="confirmPassword"
+        autocomplete="new-password" placeholder="Nhập lại mật khẩu"
+        [class.is-invalid]="form.controls.confirmPassword.touched && form.hasError('passwordMismatch')" required />
+      <label for="reg-confirm">Nhập lại mật khẩu</label>
+      <div class="invalid-feedback">Mật khẩu nhập lại không khớp.</div>
+    </div>
+
+    @if (error(); as message) {
+      <div class="alert alert-danger d-flex align-items-center gap-2" role="alert">
+        <i class="ti ti-alert-circle" aria-hidden="true"></i>
+        {{ message }}
+      </div>
+    }
+
+    <div class="d-grid mt-3">
+      <button type="submit" class="btn btn-secondary btn-lg" [disabled]="submitting()">
+        @if (submitting()) {
+          <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+          Đang đăng ký…
+        } @else {
+          Đăng ký
+        }
+      </button>
+    </div>
+  </form>
+
+  <hr class="my-4" />
+  <p class="text-center mb-0">
+    Đã có tài khoản?
+    <a routerLink="/login" class="link-secondary fw-medium">Đăng nhập</a>
+  </p>
+</app-auth-shell>

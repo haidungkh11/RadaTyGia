@@ -1,0 +1,225 @@
+<div class="card">
+  <div class="card-body">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+      <div>
+        <h4 class="mb-0">Quản lý người dùng</h4>
+        <small class="text-muted">Tìm kiếm, phân quyền, khóa / mở khóa tài khoản</small>
+      </div>
+      @if (canCreate()) {
+        <button type="button" class="btn btn-secondary d-inline-flex align-items-center gap-1" (click)="openDialog({ kind: 'create' })">
+          <i class="ti ti-user-plus" aria-hidden="true"></i> Thêm người dùng
+        </button>
+      }
+    </div>
+
+    <!-- Filters -->
+    <div class="row g-2 mb-3">
+      <div class="col-md-6">
+        <div class="input-group">
+          <span class="input-group-text bg-white"><i class="ti ti-search" aria-hidden="true"></i></span>
+          <input type="search" class="form-control" [formControl]="search" maxlength="100"
+            placeholder="Tìm theo tên đăng nhập, email, họ tên…" aria-label="Tìm kiếm người dùng" />
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <select #roleSel class="form-select" aria-label="Lọc theo vai trò" (change)="setRole(roleSel.value)">
+          <option value="">Tất cả vai trò</option>
+          @for (r of roles; track r) {
+            <option [value]="r">{{ r }} · {{ roleLabels[r] }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-6 col-md-3">
+        <select #statusSel class="form-select" aria-label="Lọc theo trạng thái" (change)="setStatus(statusSel.value)">
+          <option value="">Tất cả trạng thái</option>
+          <option value="ACTIVE">Hoạt động</option>
+          <option value="DISABLED">Đã khóa</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Table -->
+    @switch (state().status) {
+      @case ('loading') {
+        <div class="text-center py-5 text-muted">
+          <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Đang tải…
+        </div>
+      }
+      @case ('error') {
+        <div class="alert alert-danger d-flex align-items-center justify-content-between" role="alert">
+          <span>{{ errorMessage() }}</span>
+          <button type="button" class="btn btn-sm btn-outline-danger" (click)="refresh()">Thử lại</button>
+        </div>
+      }
+      @case ('ok') {
+        @let result = pageData()!;
+        @if (result.items.length === 0) {
+          <div class="text-center py-5 rounded bg-light-primary">
+            <i class="ti ti-user-search f-28 text-primary" aria-hidden="true"></i>
+            <p class="mb-0 mt-2">Không tìm thấy người dùng phù hợp.</p>
+          </div>
+        } @else {
+          <div class="table-responsive">
+            <table class="table table-hover table-users mb-3">
+              <thead>
+                <tr>
+                  <th scope="col">Người dùng</th>
+                  <th scope="col">Email</th>
+                  <th scope="col">Vai trò</th>
+                  <th scope="col">Trạng thái</th>
+                  <th scope="col">Ngày tạo</th>
+                  <th scope="col" class="text-end">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (u of result.items; track u.id) {
+                  <tr>
+                    <td>
+                      <div class="user-cell">
+                        <span class="user-initials">{{ initialsOf(u.fullName) }}</span>
+                        <div>
+                          <div class="fw-medium">
+                            {{ u.fullName }}
+                            @if (isSelf(u)) {
+                              <span class="badge bg-light-primary ms-1">Bạn</span>
+                            }
+                          </div>
+                          <small class="text-muted">&#64;{{ u.username }}</small>
+                        </div>
+                      </div>
+                    </td>
+                    <td>{{ u.email }}</td>
+                    <td>
+                      <app-role-badge [role]="u.role" />
+                      @if (u.branchCode) {
+                        <div><small class="text-muted" [title]="u.branchName ?? ''">{{ u.branchCode }}</small></div>
+                      }
+                    </td>
+                    <td><app-status-badge [status]="u.status" /></td>
+                    <td>{{ u.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+                    <td class="text-end">
+                      @if (canManage(u)) {
+                        @if (canUpdate()) {
+                          <button type="button" class="btn btn-icon bg-light-primary me-1" title="Sửa thông tin"
+                            [attr.aria-label]="'Sửa ' + u.username" (click)="openDialog({ kind: 'edit', user: u })">
+                            <i class="ti ti-edit" aria-hidden="true"></i>
+                          </button>
+                        }
+                        @if (canAssignRole() && !isSelf(u)) {
+                          <button type="button" class="btn btn-icon bg-light-secondary me-1" title="Đổi vai trò / chi nhánh"
+                            [attr.aria-label]="'Đổi vai trò ' + u.username" (click)="openDialog({ kind: 'role', user: u })">
+                            <i class="ti ti-shield-cog" aria-hidden="true"></i>
+                          </button>
+                        }
+                        @if (canReset()) {
+                          <button type="button" class="btn btn-icon bg-light-warning me-1" title="Đặt lại mật khẩu"
+                            [attr.aria-label]="'Đặt lại mật khẩu ' + u.username" (click)="openDialog({ kind: 'reset', user: u })">
+                            <i class="ti ti-key" aria-hidden="true"></i>
+                          </button>
+                        }
+                        @if (canLock() && !isSelf(u)) {
+                          <button type="button" class="btn btn-icon" [class]="u.status === 'ACTIVE' ? 'bg-light-danger' : 'bg-light-success'"
+                            [title]="u.status === 'ACTIVE' ? 'Khóa tài khoản' : 'Mở khóa'"
+                            [attr.aria-label]="(u.status === 'ACTIVE' ? 'Khóa ' : 'Mở khóa ') + u.username"
+                            (click)="openDialog({ kind: 'lock', user: u })">
+                            <i [class]="u.status === 'ACTIVE' ? 'ti ti-lock' : 'ti ti-lock-open'" aria-hidden="true"></i>
+                          </button>
+                        }
+                      } @else {
+                        <small class="text-muted">Chỉ Trụ sở chính</small>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+        <app-pagination [page]="result.page" [size]="result.size" [total]="result.totalItems" (pageChange)="page.set($event)" />
+      }
+    }
+  </div>
+</div>
+
+<!-- Create / edit -->
+<app-user-editor-dialog [open]="editorOpen()" [user]="editorUser()" (closed)="closeDialog()" (saved)="onSaved($event)" />
+
+<!-- Change role -->
+<app-modal [open]="dialog().kind === 'role'" title="Đổi vai trò" (closed)="closeDialog()">
+  @if (target(); as u) {
+    <p class="mb-3">Chọn vai trò mới cho <strong>{{ u.fullName }}</strong> (&#64;{{ u.username }}).</p>
+    <div class="d-grid gap-2">
+      @for (r of assignableRoles(); track r) {
+        <label class="form-check border rounded p-3 ps-5 mb-0" [class.border-secondary]="roleControl.value === r">
+          <input class="form-check-input" type="radio" name="role" [value]="r" [formControl]="roleControl" />
+          <span class="fw-medium">{{ r }} · {{ roleLabels[r] }}</span>
+        </label>
+      }
+    </div>
+    @if (requiresBranch(roleControl.value)) {
+      <div class="form-floating mt-3">
+        <select id="role-branch" class="form-select" [formControl]="branchControl">
+          <option [ngValue]="null" disabled>Chọn chi nhánh…</option>
+          @for (b of branches(); track b.id) {
+            <option [ngValue]="b.id">{{ b.code }} · {{ b.name }}</option>
+          }
+        </select>
+        <label for="role-branch">Chi nhánh</label>
+      </div>
+      @if (branches().length === 0) {
+        <p class="text-warning small mt-1 mb-0">Chưa có chi nhánh đang hoạt động. Thêm ở màn Chi nhánh trước.</p>
+      }
+    }
+    <p class="text-muted small mt-2 mb-0">Người dùng sẽ cần đăng nhập lại trên các thiết bị khác.</p>
+  }
+  @if (dialogError(); as e) {
+    <div class="alert alert-danger mt-3 mb-0" role="alert">{{ e }}</div>
+  }
+  <ng-container modal-footer>
+    <button type="button" class="btn btn-light" (click)="closeDialog()">Hủy</button>
+    <button type="button" class="btn btn-secondary" [disabled]="busy() || roleUnchanged()" (click)="submitRole()">Lưu</button>
+  </ng-container>
+</app-modal>
+
+<!-- Reset password -->
+<app-modal [open]="dialog().kind === 'reset'" title="Đặt lại mật khẩu" (closed)="closeDialog()">
+  @if (target(); as u) {
+    <form [formGroup]="resetForm" (ngSubmit)="submitReset()" id="reset-form" novalidate>
+      <p>Đặt mật khẩu mới cho <strong>&#64;{{ u.username }}</strong>. Mọi phiên đăng nhập của người này sẽ bị đăng xuất.</p>
+      <div class="form-floating">
+        <input id="reset-password" type="password" class="form-control" formControlName="newPassword"
+          autocomplete="new-password" placeholder="x"
+          [class.is-invalid]="resetForm.controls.newPassword.touched && resetForm.controls.newPassword.invalid" />
+        <label for="reset-password">Mật khẩu mới</label>
+        <div class="invalid-feedback">8–72 ký tự.</div>
+      </div>
+    </form>
+  }
+  @if (dialogError(); as e) {
+    <div class="alert alert-danger mt-3 mb-0" role="alert">{{ e }}</div>
+  }
+  <ng-container modal-footer>
+    <button type="button" class="btn btn-light" (click)="closeDialog()">Hủy</button>
+    <button type="submit" form="reset-form" class="btn btn-warning" [disabled]="busy()">Đặt lại</button>
+  </ng-container>
+</app-modal>
+
+<!-- Lock / unlock -->
+<app-modal [open]="dialog().kind === 'lock'" [title]="target()?.status === 'ACTIVE' ? 'Khóa tài khoản' : 'Mở khóa tài khoản'" (closed)="closeDialog()">
+  @if (target(); as u) {
+    @if (u.status === 'ACTIVE') {
+      <p class="mb-0">Khóa <strong>&#64;{{ u.username }}</strong>? Người này sẽ bị đăng xuất ngay và không thể đăng nhập cho tới khi được mở khóa.</p>
+    } @else {
+      <p class="mb-0">Mở khóa <strong>&#64;{{ u.username }}</strong> để người này đăng nhập lại được?</p>
+    }
+  }
+  @if (dialogError(); as e) {
+    <div class="alert alert-danger mt-3 mb-0" role="alert">{{ e }}</div>
+  }
+  <ng-container modal-footer>
+    <button type="button" class="btn btn-light" (click)="closeDialog()">Hủy</button>
+    <button type="button" class="btn" [class]="target()?.status === 'ACTIVE' ? 'btn-danger' : 'btn-success'" [disabled]="busy()" (click)="submitLockToggle()">
+      {{ target()?.status === 'ACTIVE' ? 'Khóa' : 'Mở khóa' }}
+    </button>
+  </ng-container>
+</app-modal>

@@ -1,0 +1,170 @@
+<!-- Sidebar -->
+<nav
+  class="pc-sidebar coded-navbar"
+  [class.navbar-collapsed]="collapsed()"
+  [class.mob-open]="mobileOpen()"
+  aria-label="Menu chính"
+>
+  <div class="navbar-wrapper">
+    <div class="m-header">
+      <a routerLink="/dashboard" class="b-brand" aria-label="Radar Tỷ Giá - Dashboard">
+        <app-brand-logo />
+      </a>
+    </div>
+    <div class="navbar-content">
+      <ul class="nav coded-inner-navbar">
+        @for (group of navigation(); track group.title) {
+          <li class="nav-item coded-menu-caption">
+            <span>{{ group.title }}</span>
+          </li>
+          @for (item of group.items; track item.url) {
+            <li class="nav-item" routerLinkActive="active">
+              <a class="nav-link" [routerLink]="item.url" ariaCurrentWhenActive="page">
+                <span class="coded-micon"><i [class]="item.icon" aria-hidden="true"></i></span>
+                <span class="coded-mtext">{{ item.title }}</span>
+              </a>
+            </li>
+          }
+        }
+      </ul>
+      <div class="pc-navbar-card bg-primary rounded">
+        <h4 class="text-white">Tỷ giá tham khảo</h4>
+        <p class="text-white mb-0 opacity-75">
+          Số liệu chỉ mang tính tham khảo, không phải giá giao dịch.
+        </p>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- Header -->
+<header class="pc-header coded-header">
+  <div class="m-header">
+    <a routerLink="/dashboard" class="b-brand" aria-label="Radar Tỷ Giá - Dashboard">
+      <app-brand-logo />
+    </a>
+    <div class="pc-h-item">
+      <button
+        type="button"
+        class="pc-head-link head-link-secondary m-0 mobile-menu"
+        [class.on]="collapsed()"
+        (click)="toggleCollapsed()"
+        [attr.aria-expanded]="!collapsed()"
+        aria-label="Thu gọn / mở rộng menu"
+      >
+        <i class="ti ti-menu-2" aria-hidden="true"></i>
+      </button>
+    </div>
+  </div>
+
+  <div class="header-wrapper">
+    <div class="me-auto pc-mob-drp">
+      <ul class="list-unstyled">
+        <li class="pc-h-item header-mobile-collapse">
+          <button
+            type="button"
+            class="pc-head-link head-link-secondary ms-0 mobile-menu"
+            (click)="toggleMobile()"
+            [attr.aria-expanded]="mobileOpen()"
+            aria-label="Mở menu"
+          >
+            <i class="ti ti-menu-2" aria-hidden="true"></i>
+          </button>
+        </li>
+      </ul>
+    </div>
+
+    <div class="ms-auto">
+      <ul class="list-unstyled">
+        <li>
+          @if (user(); as u) {
+            <div class="pc-h-item header-user-profile dropdown">
+              <button
+                type="button"
+                class="pc-head-link head-link-primary arrow-none me-0"
+                (click)="toggleProfile($event)"
+                [attr.aria-expanded]="profileOpen()"
+                aria-haspopup="menu"
+                aria-label="Tài khoản"
+              >
+                <span class="user-initials user-avtar">{{ initials() }}</span>
+                <span><i class="ti ti-settings" aria-hidden="true"></i></span>
+              </button>
+              <div
+                class="dropdown-menu dropdown-user-profile dropdown-menu-end pc-h-dropdown"
+                [class.show]="profileOpen()"
+                role="menu"
+              >
+                <div class="dropdown-header">
+                  <h4>
+                    {{ greeting() }},
+                    <span class="small text-muted">{{ u.fullName }}</span>
+                  </h4>
+                  <p class="text-muted mb-2">
+                    <span class="badge bg-light-secondary me-1">{{ u.role }}</span>
+                    {{ roleLabel() }}
+                  </p>
+                  <hr />
+                  <div class="settings-block bg-light-primary rounded p-3 mb-2">
+                    <div class="text-muted small">Tên đăng nhập</div>
+                    <div class="fw-medium">{{ u.username }}</div>
+                    <div class="text-muted small mt-2">Email</div>
+                    <div class="fw-medium text-break">{{ u.email }}</div>
+                  </div>
+                  <hr />
+                  <a routerLink="/profile" class="dropdown-item" role="menuitem">
+                    <i class="ti ti-user-circle me-2" aria-hidden="true"></i>
+                    <span>Hồ sơ cá nhân</span>
+                  </a>
+                  <a routerLink="/dashboard" class="dropdown-item" role="menuitem">
+                    <i class="ti ti-dashboard me-2" aria-hidden="true"></i>
+                    <span>Dashboard</span>
+                  </a>
+                  <button type="button" class="dropdown-item" role="menuitem" (click)="logout()">
+                    <i class="ti ti-logout me-2" aria-hidden="true"></i>
+                    <span>Đăng xuất</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          }
+        </li>
+      </ul>
+    </div>
+  </div>
+</header>
+
+<app-toast-container />
+
+<!-- Content -->
+<div class="pc-container">
+  <div class="coded-wrapper">
+    <div class="coded-content">
+      <div class="coded-inner-content">
+        <div class="main-body">
+          <div class="page-wrapper">
+            <router-outlet />
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  @if (mobileOpen()) {
+    <div class="pc-menu-overlay" (click)="toggleMobile()" aria-hidden="true"></div>
+  }
+</div>
+
+<footer class="pc-footer">
+  <div class="footer-wrapper container-fluid">
+    <div class="row">
+      <div class="col my-1">
+        <p class="m-0">&copy; {{ year }} Radar Tỷ Giá</p>
+      </div>
+      <div class="col-auto my-1">
+        <p class="m-0 text-muted disclaimer-text">
+          Tỷ giá chỉ mang tính tham khảo, không phải giá giao dịch.
+        </p>
+      </div>
+    </div>
+  </div>
+</footer>

@@ -1,0 +1,177 @@
+<div class="card">
+  <div class="card-body">
+    <!-- Header & actions -->
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+      <div>
+        <h4 class="mb-0">Bảng giá vốn</h4>
+        <small class="text-muted">Giá ngân hàng mua / bán, tính bằng VND cho 1 đơn vị ngoại tệ</small>
+      </div>
+      @if (canManage()) {
+        <div class="d-flex flex-wrap gap-2">
+          @if (selected().size > 0) {
+            <button type="button" class="btn btn-light-danger bg-light-danger d-inline-flex align-items-center gap-1"
+              (click)="openDeleteSelected()">
+              <i class="ti ti-trash" aria-hidden="true"></i> Xóa đã chọn ({{ selected().size }})
+            </button>
+          }
+          <button type="button" class="btn btn-secondary d-inline-flex align-items-center gap-1" (click)="openCreate()">
+            <i class="ti ti-plus" aria-hidden="true"></i> Thêm giá vốn
+          </button>
+        </div>
+      }
+    </div>
+
+    <!-- Filters -->
+    <div class="row g-2 mb-3 align-items-end">
+      <div class="col-sm-4 col-lg-3">
+        <label class="form-label small text-muted mb-1" for="f-currency">Ngoại tệ</label>
+        <input #fCurrency id="f-currency" class="form-control text-uppercase" list="f-currency-list" maxlength="3"
+          placeholder="Tất cả" autocomplete="off" (input)="setCurrency(fCurrency.value)" />
+        <datalist id="f-currency-list">
+          @for (c of currencies; track c) {
+            <option [value]="c"></option>
+          }
+        </datalist>
+      </div>
+      <div class="col-6 col-sm-4 col-lg-3">
+        <label class="form-label small text-muted mb-1" for="f-from">Từ ngày</label>
+        <input #fFrom id="f-from" type="date" class="form-control" (change)="setFrom(fFrom.value)" />
+      </div>
+      <div class="col-6 col-sm-4 col-lg-3">
+        <label class="form-label small text-muted mb-1" for="f-to">Đến ngày</label>
+        <input #fTo id="f-to" type="date" class="form-control" (change)="setTo(fTo.value)" />
+      </div>
+      <div class="col-lg-3 d-flex gap-2">
+        <button type="button" class="btn btn-light" (click)="clearFilters(fCurrency, fFrom, fTo)">
+          <i class="ti ti-filter-off me-1" aria-hidden="true"></i>Bỏ lọc
+        </button>
+        <button type="button" class="btn btn-light-primary bg-light-primary" title="Làm mới" aria-label="Làm mới" (click)="refresh()">
+          <i class="ti ti-refresh" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Table -->
+    @switch (state().status) {
+      @case ('loading') {
+        <div class="text-center py-5 text-muted">
+          <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Đang tải…
+        </div>
+      }
+      @case ('error') {
+        <div class="alert alert-danger d-flex align-items-center justify-content-between" role="alert">
+          <span>{{ errorMessage() }}</span>
+          <button type="button" class="btn btn-sm btn-outline-danger" (click)="refresh()">Thử lại</button>
+        </div>
+      }
+      @case ('ok') {
+        @let result = pageData()!;
+        @if (result.items.length === 0) {
+          <div class="text-center py-5 rounded bg-light-primary">
+            <div class="avatar avatar-xl bg-white mx-auto mb-3">
+              <i class="ti ti-report-money text-primary f-28" aria-hidden="true"></i>
+            </div>
+            <h5 class="mb-1">Chưa có dữ liệu giá vốn</h5>
+            <p class="text-muted mb-0">
+              @if (canManage()) {
+                Bấm "Thêm giá vốn" để nhập bản ghi đầu tiên.
+              } @else {
+                Không có bản ghi phù hợp với bộ lọc.
+              }
+            </p>
+          </div>
+        } @else {
+          <div class="table-responsive">
+            <table class="table table-hover table-users mb-3">
+              <thead>
+                <tr>
+                  @if (canManage()) {
+                    <th scope="col" style="width: 40px">
+                      <input #all class="form-check-input" type="checkbox" aria-label="Chọn tất cả trên trang"
+                        [checked]="allSelected()" [indeterminate]="someSelected()" (change)="toggleAll(all.checked)" />
+                    </th>
+                  }
+                  <th scope="col">Ngày dữ liệu</th>
+                  <th scope="col">Ngoại tệ</th>
+                  <th scope="col" class="text-end">Giá NH mua</th>
+                  <th scope="col" class="text-end">Giá NH bán</th>
+                  <th scope="col">Tạo bởi</th>
+                  <th scope="col">Cập nhật bởi</th>
+                  @if (canManage()) {
+                    <th scope="col" class="text-end">Thao tác</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (r of result.items; track r.id) {
+                  <tr [class.table-active]="selected().has(r.id)">
+                    @if (canManage()) {
+                      <td>
+                        <input #rowCb class="form-check-input" type="checkbox"
+                          [attr.aria-label]="'Chọn ' + r.baseCurrency + ' ' + formatDate(r.dataDate)"
+                          [checked]="selected().has(r.id)" (change)="toggleRow(r.id, rowCb.checked)" />
+                      </td>
+                    }
+                    <td class="fw-medium">{{ formatDate(r.dataDate) }}</td>
+                    <td><span class="badge bg-light-secondary">{{ r.baseCurrency }}/{{ r.quoteCurrency }}</span></td>
+                    <td class="text-end font-monospace">{{ formatPrice(r.bankBuyPrice) }}</td>
+                    <td class="text-end font-monospace">{{ formatPrice(r.bankSellPrice) }}</td>
+                    <td>
+                      <div>&#64;{{ r.createdBy }}</div>
+                      <small class="text-muted">{{ r.createdTime | date: 'dd/MM/yyyy HH:mm' }}</small>
+                    </td>
+                    <td>
+                      <div>&#64;{{ r.modifiedBy }}</div>
+                      <small class="text-muted">{{ r.modifiedTime | date: 'dd/MM/yyyy HH:mm' }}</small>
+                    </td>
+                    @if (canManage()) {
+                      <td class="text-end">
+                        <button type="button" class="btn btn-icon bg-light-primary me-1" title="Cập nhật"
+                          [attr.aria-label]="'Cập nhật ' + r.baseCurrency + ' ' + formatDate(r.dataDate)" (click)="openEdit(r)">
+                          <i class="ti ti-edit" aria-hidden="true"></i>
+                        </button>
+                        <button type="button" class="btn btn-icon bg-light-danger" title="Xóa"
+                          [attr.aria-label]="'Xóa ' + r.baseCurrency + ' ' + formatDate(r.dataDate)" (click)="openDelete([r])">
+                          <i class="ti ti-trash" aria-hidden="true"></i>
+                        </button>
+                      </td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+        <app-pagination [page]="result.page" [size]="result.size" [total]="result.totalItems" (pageChange)="page.set($event)" />
+      }
+    }
+  </div>
+</div>
+
+<!-- Create / update -->
+<app-cost-price-editor-dialog [open]="editorOpen()" [record]="editorRecord()" (closed)="closeDialog()" (saved)="onSaved($event)" />
+
+<!-- Delete confirmation -->
+<app-modal [open]="dialog().kind === 'delete'" title="Xóa giá vốn" (closed)="closeDialog()">
+  <p>Xóa vĩnh viễn {{ toDelete().length }} bản ghi sau? Thao tác này không hoàn tác được (vẫn được ghi trong nhật ký thao tác).</p>
+  <ul class="list-group list-group-flush small">
+    @for (r of toDelete(); track r.id) {
+      <li class="list-group-item px-0 d-flex justify-content-between">
+        <span>{{ r.baseCurrency }}/{{ r.quoteCurrency }} · {{ formatDate(r.dataDate) }}</span>
+        <span class="font-monospace">{{ formatPrice(r.bankBuyPrice) }} / {{ formatPrice(r.bankSellPrice) }}</span>
+      </li>
+    }
+  </ul>
+  @if (dialogError(); as e) {
+    <div class="alert alert-danger mt-3 mb-0" role="alert">{{ e }}</div>
+  }
+  <ng-container modal-footer>
+    <button type="button" class="btn btn-light" (click)="closeDialog()">Hủy</button>
+    <button type="button" class="btn btn-danger" [disabled]="busy()" (click)="confirmDelete()">
+      @if (busy()) {
+        <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+      }
+      Xóa
+    </button>
+  </ng-container>
+</app-modal>

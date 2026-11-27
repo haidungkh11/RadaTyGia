@@ -1,0 +1,288 @@
+/* ==========================================================================
+   Radar Tỷ Giá — global styles
+   Theme: adapted from Berry Free Angular Admin Template (MIT, CodedThemes),
+   see src/scss/README.md and src/scss/BERRY-LICENSE.txt.
+   ========================================================================== */
+
+// Self-hosted Roboto (no third-party font requests)
+@import '@fontsource/roboto/300.css';
+@import '@fontsource/roboto/400.css';
+@import '@fontsource/roboto/500.css';
+@import '@fontsource/roboto/700.css';
+
+// Bootstrap + Berry theme
+@import 'bootstrap/scss/functions';
+@import 'bootstrap/scss/variables';
+@import 'bootstrap/scss/variables-dark';
+
+@import 'scss/settings/color-variables';
+@import 'scss/settings/theme-variables';
+@import 'scss/settings/bootstrap-variables';
+
+@import 'scss/bootstrap/bootstrap';
+
+@import 'bootstrap/scss/utilities';
+@import 'bootstrap/scss/utilities/api';
+
+@import 'scss/themes/generic';
+@import 'scss/themes/general';
+@import 'scss/themes/layouts/layouts';
+@import 'scss/themes/components/components';
+@import 'scss/themes/pages/page';
+@import 'scss/themes/customizer';
+@import 'scss/style-preset';
+
+// Icons (Tabler only)
+@import 'scss/fonts/tabler-icons.min.css';
+
+/* ---------- Project overrides ---------- */
+
+:focus-visible {
+  outline: 2px solid $primary;
+  outline-offset: 2px;
+}
+
+// Brand logo (sidebar header / auth card)
+.brand-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: $brand-color;
+  text-decoration: none;
+
+  .brand-mark {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+  }
+
+  .brand-text {
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1.1;
+
+    small {
+      display: block;
+      font-size: 0.7rem;
+      font-weight: 500;
+      color: $secondary;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+  }
+}
+
+// Initials avatar used in the header and dashboard
+.user-initials {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: #fff;
+  background: linear-gradient(135deg, $primary, $secondary);
+}
+
+.disclaimer-text {
+  font-size: 0.8rem;
+}
+
+// Sidebar menu items (we render <li> directly instead of Berry's <app-nav-item> wrapper)
+.pc-sidebar .coded-inner-navbar > li.nav-item:not(.coded-menu-caption) {
+  > a {
+    display: flex;
+    align-items: center;
+    text-decoration: none;
+  }
+
+  &:hover > a {
+    background: shift-color($secondary, $soft-bg-level);
+  }
+
+  &.active > a,
+  > a:hover,
+  > a:focus-visible {
+    color: $secondary;
+  }
+
+  &.active > a {
+    font-weight: 500;
+    background: shift-color($secondary, $soft-bg-level);
+  }
+}
+
+.pc-sidebar .navbar-content {
+  height: calc(100vh - #{$header-height});
+  overflow-y: auto;
+}
+
+// Dropdown toggles rendered as <button>
+button.pc-head-link {
+  border: 0;
+}
+
+// Password visibility toggle inside .form-floating
+.password-toggle {
+  z-index: 5;
+  text-decoration: none;
+  font-size: 1.15rem;
+}
+
+// Vietnamese menu captions: keep sentence case (Berry capitalizes every word)
+.pc-sidebar .coded-inner-navbar li.coded-menu-caption {
+  text-transform: none;
+}
+
+// Native <dialog> modal (shared/ui/modal.ts)
+dialog.app-modal {
+  // Bootstrap defines these on .modal; our <dialog> needs them directly.
+  --bs-modal-padding: 1.25rem 1.5rem;
+  --bs-modal-header-padding: 1.25rem 1.5rem;
+  --bs-modal-header-border-color: var(--bs-border-color);
+  --bs-modal-header-border-width: 1px;
+  --bs-modal-footer-border-color: var(--bs-border-color);
+  --bs-modal-footer-border-width: 1px;
+  --bs-modal-footer-gap: 0.5rem;
+  --bs-modal-inner-border-radius: 12px;
+  --bs-modal-bg: #fff;
+  --bs-modal-title-line-height: 1.5;
+  width: min(520px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  box-shadow: 0 20px 60px rgba(33, 150, 243, 0.18);
+
+  &::backdrop {
+    background: rgba(17, 25, 39, 0.45);
+  }
+
+  .modal-content {
+    border: 0;
+  }
+
+  &:has(.modal-lg-content) {
+    width: min(760px, calc(100vw - 32px));
+  }
+}
+
+// Toasts (shared/ui/toast.ts)
+.toast-stack {
+  position: fixed;
+  top: calc(#{$header-height} + 12px);
+  right: 16px;
+  z-index: 1090;
+  display: grid;
+  gap: 8px;
+  width: min(360px, calc(100vw - 32px));
+}
+
+// Admin tables
+.table-users {
+  --bs-table-bg: transparent;
+
+  td,
+  th {
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+
+  .user-cell {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .btn-icon {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 8px;
+    transition: filter 0.15s ease-in-out;
+
+    &:hover,
+    &:focus-visible {
+      filter: brightness(0.93);
+    }
+  }
+}
+
+.role-badge-TSC_NHAP,
+.role-badge-TSC_DUYET {
+  background: shift-color($secondary, $soft-bg-level);
+  color: $secondary;
+}
+
+.role-badge-RM {
+  background: shift-color($primary, $soft-bg-level);
+  color: $primary;
+}
+
+.role-badge-LD_CN {
+  background: shift-color($warning, $soft-bg-level);
+  color: shade-color($warning, 40%);
+}
+
+.role-badge-KH {
+  background: shift-color($success, $soft-bg-level);
+  color: $success;
+}
+
+// Uppercase the typed value only, not the placeholder ("Tất cả").
+.text-uppercase::placeholder {
+  text-transform: none;
+}
+
+.toast-stack .toast {
+  box-shadow: 0 8px 24px rgba(17, 25, 39, 0.18);
+}
+
+// Gap curve table (features/gap-curve)
+.gap-table {
+  .table {
+    --bs-table-bg: transparent;
+  }
+
+  th,
+  td {
+    white-space: nowrap;
+  }
+
+  thead th {
+    background: var(--bs-light, #f8f9fa);
+    font-weight: 600;
+  }
+
+  .gap-input {
+    min-width: 96px;
+    max-width: 130px;
+    margin-left: auto;
+    padding: 0.35rem 0.6rem;
+  }
+
+  // Value derived from the other one (not entered by the user)
+  .gap-input.derived {
+    color: var(--bs-secondary-color, #6c757d);
+    font-style: italic;
+    background: #fafbfd;
+  }
+
+  td.entered {
+    font-weight: 600;
+  }
+}
+
+// Δ ≥ 30 bp (features/gap-curve/delta-cell.ts)
+.delta-alert,
+.delta-alert .small {
+  color: $danger !important;
+  font-weight: 600;
+}

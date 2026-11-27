@@ -1,0 +1,10 @@
+# Test-only values (synthetic, not secrets of any real environment).
+app:
+  jwt:
+    secret: test-only-jwt-secret-0123456789abcdef-0123456789
+    refresh-cookie-secure: false
+  bootstrap:
+    admin:
+      username: testadmin
+      password: test-admin-password-123
+      email: testadmin@example.test

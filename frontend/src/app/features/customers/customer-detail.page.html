@@ -1,0 +1,263 @@
+<div class="mb-3">
+  <a routerLink="/customers" class="link-secondary"><i class="ti ti-chevron-left" aria-hidden="true"></i> Danh sách khách hàng</a>
+</div>
+
+@if (loadError(); as e) {
+  <div class="alert alert-danger d-flex align-items-center justify-content-between" role="alert">
+    <span>{{ e }}</span>
+    <button type="button" class="btn btn-sm btn-outline-danger" (click)="load()">Thử lại</button>
+  </div>
+} @else if (detail(); as d) {
+  <!-- Customer info -->
+  <div class="card">
+    <div class="card-body">
+      <div class="d-flex flex-wrap justify-content-between gap-2">
+        <div>
+          <h4 class="mb-1">{{ d.customer.name }}</h4>
+          <div class="text-muted">CIF {{ d.customer.cif }} · {{ d.customer.segment }} · {{ d.customer.branchCode }} — {{ d.customer.branchName }}</div>
+        </div>
+        @if (canManage()) {
+          <div class="d-flex gap-2 align-items-start">
+            <button type="button" class="btn btn-outline-secondary btn-sm" (click)="editCustomer()">
+              <i class="ti ti-edit" aria-hidden="true"></i> Cập nhật
+            </button>
+            <button type="button" class="btn btn-outline-danger btn-sm" (click)="askDelete({ kind: 'customer', label: 'khách hàng ' + d.customer.cif })">
+              <i class="ti ti-trash" aria-hidden="true"></i> Xóa
+            </button>
+          </div>
+        }
+      </div>
+      <div class="row g-3 mt-1">
+        <div class="col-6 col-md-3">
+          <small class="text-muted d-block">Phụ trách chính</small>
+          {{ d.customer.primaryRmName ?? 'Chưa phân công' }}
+        </div>
+        <div class="col-6 col-md-3">
+          <small class="text-muted d-block">Nguồn thu chính</small>
+          {{ d.customer.mainRevenueCurrency }} · {{ d.customer.usdLoanEligible ? 'Đủ điều kiện vay USD' : 'Chưa đủ ĐK vay USD' }}
+        </div>
+        <div class="col-6 col-md-3">
+          <small class="text-muted d-block">Hạn mức phái sinh còn</small>
+          {{ amount(d.customer.derivativeLimitUsd) }} USD
+        </div>
+        <div class="col-6 col-md-3">
+          <small class="text-muted d-block">Hạn mức vay ngoại tệ còn</small>
+          {{ d.customer.fxLoanLimitUsd ? amount(d.customer.fxLoanLimitUsd) + ' USD' : '—' }}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Obligations -->
+  <div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <h5 class="mb-0">Nghĩa vụ TTTM <small class="text-muted">({{ d.obligations.length }})</small></h5>
+      @if (canManage()) {
+        <button type="button" class="btn btn-secondary btn-sm" (click)="openObligation(null)">
+          <i class="ti ti-plus" aria-hidden="true"></i> Thêm nghĩa vụ
+        </button>
+      }
+    </div>
+    <div class="card-body">
+      @if (d.obligations.length === 0) {
+        <p class="text-muted mb-0">Chưa có nghĩa vụ. Thêm trực tiếp hoặc nạp sheet nghia_vu_tttm.</p>
+      } @else {
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead>
+              <tr>
+                <th scope="col">Khoản</th>
+                <th scope="col">Chiều</th>
+                <th scope="col">Phát sinh</th>
+                <th scope="col">Thanh toán</th>
+                <th scope="col" class="text-end">Số tiền</th>
+                <th scope="col" class="text-end">Nghĩa vụ</th>
+                <th scope="col" class="text-end">S₀ nhập tay</th>
+                @if (canManage()) {
+                  <th scope="col" class="text-end">Thao tác</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (o of d.obligations; track o.id) {
+                <tr>
+                  <td>
+                    <div class="fw-medium">{{ o.code }}</div>
+                    <small class="text-muted">{{ typeLabels[o.type] }}{{ o.counterparty ? ' · ' + o.counterparty : '' }}</small>
+                  </td>
+                  <td><small>{{ directionLabels[o.direction] }}</small></td>
+                  <td>{{ date(o.issueDate) }}</td>
+                  <td>{{ date(o.paymentDate) }}</td>
+                  <td class="text-end">{{ amount(o.amount) }} {{ o.currency }}</td>
+                  <td class="text-end" [title]="o.type === 'UPAS' ? 'Gồm lãi UPAS ' + o.upasRatePct + '%/năm, ' + o.financedDays + ' ngày' : ''">
+                    {{ amount(o.obligation) }}
+                  </td>
+                  <td class="text-end">{{ o.issueRate ? amount(o.issueRate) : '—' }}</td>
+                  @if (canManage()) {
+                    <td class="text-end text-nowrap">
+                      <button type="button" class="btn btn-icon bg-light-primary me-1" title="Cập nhật"
+                        [attr.aria-label]="'Cập nhật ' + o.code" (click)="openObligation(o)">
+                        <i class="ti ti-edit" aria-hidden="true"></i>
+                      </button>
+                      <button type="button" class="btn btn-icon bg-light-danger" title="Xóa"
+                        [attr.aria-label]="'Xóa ' + o.code" (click)="askDelete({ kind: 'obligation', id: o.id, label: 'nghĩa vụ ' + o.code })">
+                        <i class="ti ti-trash" aria-hidden="true"></i>
+                      </button>
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- Loans -->
+  <div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <h5 class="mb-0">Khoản vay <small class="text-muted">({{ d.loans.length }})</small></h5>
+      @if (canManage()) {
+        <button type="button" class="btn btn-secondary btn-sm" (click)="openLoan(null)">
+          <i class="ti ti-plus" aria-hidden="true"></i> Thêm khoản vay
+        </button>
+      }
+    </div>
+    <div class="card-body">
+      @if (d.loans.length === 0) {
+        <p class="text-muted mb-0">Chưa có khoản vay.</p>
+      } @else {
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead>
+              <tr>
+                <th scope="col">Khế ước</th>
+                <th scope="col" class="text-end">Dư nợ</th>
+                <th scope="col" class="text-end">Lãi suất</th>
+                <th scope="col">Kỳ hạn</th>
+                <th scope="col">Trả lãi / gốc</th>
+                @if (canManage()) {
+                  <th scope="col" class="text-end">Thao tác</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (l of d.loans; track l.id) {
+                <tr>
+                  <td class="fw-medium">{{ l.contractCode }}</td>
+                  <td class="text-end">{{ amount(l.outstanding) }} {{ l.currency }}</td>
+                  <td class="text-end">{{ amount(l.ratePct) }}% ({{ l.dayBasis }})</td>
+                  <td>{{ date(l.disbursementDate) }} → {{ date(l.maturityDate) }}</td>
+                  <td><small>{{ l.interestPeriodMonths }} tháng · {{ modeLabels[l.principalMode] }}</small></td>
+                  @if (canManage()) {
+                    <td class="text-end text-nowrap">
+                      <button type="button" class="btn btn-icon bg-light-primary me-1" title="Cập nhật"
+                        [attr.aria-label]="'Cập nhật ' + l.contractCode" (click)="openLoan(l)">
+                        <i class="ti ti-edit" aria-hidden="true"></i>
+                      </button>
+                      <button type="button" class="btn btn-icon bg-light-danger" title="Xóa"
+                        [attr.aria-label]="'Xóa ' + l.contractCode" (click)="askDelete({ kind: 'loan', id: l.id, label: 'khoản vay ' + l.contractCode })">
+                        <i class="ti ti-trash" aria-hidden="true"></i>
+                      </button>
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- Imported tables -->
+  <div class="row">
+    <div class="col-xl-6">
+      <div class="card">
+        <div class="card-header"><h5 class="mb-0">Nhu cầu dự kiến <small class="text-muted">(nạp Excel)</small></h5></div>
+        <div class="card-body">
+          @if (d.needs.length === 0) {
+            <p class="text-muted mb-0">Chưa có nhu cầu dự kiến.</p>
+          } @else {
+            <div class="table-responsive">
+              <table class="table table-sm mb-0">
+                <thead>
+                  <tr><th scope="col">Mã</th><th scope="col" class="text-end">Mỗi kỳ</th><th scope="col">Lịch</th><th scope="col" class="text-end">Chắc chắn</th></tr>
+                </thead>
+                <tbody>
+                  @for (n of d.needs; track n.id) {
+                    <tr>
+                      <td>{{ n.code }}<div><small class="text-muted">{{ directionLabels[n.direction] }}</small></div></td>
+                      <td class="text-end">{{ amount(n.amountPerPeriod) }} {{ n.currency }}</td>
+                      <td><small>Từ {{ date(n.startMonth) }}, {{ n.periods }} kỳ, {{ n.frequencyMonths }} tháng/kỳ, ngày {{ n.paymentDay }}</small></td>
+                      <td class="text-end">{{ amount(n.certaintyPct) }}%</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+    <div class="col-xl-6">
+      <div class="card">
+        <div class="card-header"><h5 class="mb-0">Giao dịch đã chốt <small class="text-muted">(nạp Excel)</small></h5></div>
+        <div class="card-body">
+          @if (d.deals.length === 0) {
+            <p class="text-muted mb-0">Chưa có giao dịch.</p>
+          } @else {
+            <div class="table-responsive">
+              <table class="table table-sm mb-0">
+                <thead>
+                  <tr><th scope="col">Số deal</th><th scope="col">Sản phẩm</th><th scope="col" class="text-end">Số tiền</th><th scope="col" class="text-end">Tỷ giá</th><th scope="col">Ngày giá trị</th></tr>
+                </thead>
+                <tbody>
+                  @for (x of d.deals; track x.id) {
+                    <tr>
+                      <td>{{ x.dealNo }}<div><small class="text-muted">{{ x.obligationRef ?? '' }}</small></div></td>
+                      <td>{{ x.product }} · {{ sideLabel(x.customerSide) }}</td>
+                      <td class="text-end">{{ amount(x.amount) }} {{ x.currency }}</td>
+                      <td class="text-end">{{ x.rate ? amount(x.rate) : '—' }}</td>
+                      <td>{{ date(x.valueDate) }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <app-customer-editor-dialog [open]="customerEditorOpen()" [customer]="d.customer" [branches]="branches()"
+    (closed)="customerEditorOpen.set(false)" (saved)="onCustomerSaved($event)" />
+  <app-obligation-editor-dialog [open]="obligationEditorOpen()" [customerId]="d.customer.id" [obligation]="editingObligation()"
+    (closed)="obligationEditorOpen.set(false)" (saved)="onObligationSaved($event)" />
+  <app-loan-editor-dialog [open]="loanEditorOpen()" [customerId]="d.customer.id" [loan]="editingLoan()"
+    (closed)="loanEditorOpen.set(false)" (saved)="onLoanSaved($event)" />
+} @else {
+  <div class="text-center py-5 text-muted">
+    <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Đang tải…
+  </div>
+}
+
+<app-modal [open]="deleteTarget() !== null" title="Xác nhận xóa" (closed)="deleteTarget.set(null)">
+  @if (deleteTarget(); as t) {
+    <p class="mb-0">Xóa hẳn {{ t.label }}?
+      @if (t.kind === 'customer') {
+        Toàn bộ nghĩa vụ, khoản vay và dữ liệu đã nạp của khách cũng bị xóa.
+      }
+      Thao tác được ghi nhật ký.
+    </p>
+  }
+  @if (deleteError(); as e) {
+    <div class="alert alert-danger mt-3 mb-0" role="alert">{{ e }}</div>
+  }
+  <ng-container modal-footer>
+    <button type="button" class="btn btn-light" (click)="deleteTarget.set(null)">Quay lại</button>
+    <button type="button" class="btn btn-danger" [disabled]="deleting()" (click)="confirmDelete()">Xóa</button>
+  </ng-container>
+</app-modal>

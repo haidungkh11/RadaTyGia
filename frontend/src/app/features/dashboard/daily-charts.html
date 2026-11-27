@@ -1,0 +1,135 @@
+<div class="card">
+  <div class="card-body">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+      <div>
+        <h4 class="mb-0">Biến động theo ngày</h4>
+        <small class="text-muted">Hai biểu đồ dùng chung trục ngày; ngày không có dữ liệu để trống</small>
+      </div>
+      <div class="btn-group btn-group-sm" role="group" aria-label="Khoảng thời gian">
+        @for (r of ranges; track r) {
+          <button
+            type="button"
+            class="btn"
+            [class.btn-primary]="range() === r"
+            [class.btn-outline-primary]="range() !== r"
+            [attr.aria-pressed]="range() === r"
+            (click)="range.set(r)"
+          >
+            {{ r }} ngày
+          </button>
+        }
+      </div>
+    </div>
+
+    @if (canCost) {
+      <section aria-labelledby="cost-chart-title">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+          <h5 id="cost-chart-title" class="mb-0">
+            <i class="ti ti-coin text-primary me-1" aria-hidden="true"></i>Giá vốn
+            @if (currency(); as c) {
+              <span class="text-muted f-w-400 f-14">· {{ c }}/VND (VND cho 1 {{ c }})</span>
+            }
+          </h5>
+          @if (currencies()?.status === 'ok' && currency()) {
+            <select class="form-select form-select-sm w-auto" aria-label="Ngoại tệ" (change)="selectCurrency($event)">
+              @for (c of currencyList(); track c) {
+                <option [value]="c" [selected]="c === currency()">{{ c }}</option>
+              }
+            </select>
+          }
+        </div>
+
+        @if (currencies()?.status === 'error' || costStatus() === 'error') {
+          <div class="alert alert-danger mb-0" role="alert">Không tải được dữ liệu giá vốn.</div>
+        } @else if (currencies()?.status === 'ok' && !currency()) {
+          <ng-container *ngTemplateOutlet="empty; context: { text: 'Chưa có giá vốn nào được nhập.' }" />
+        } @else if (costStatus() === 'loading' || currencies()?.status !== 'ok') {
+          <div class="text-center py-5"><span class="spinner-border spinner-border-sm text-primary" aria-label="Đang tải"></span></div>
+        } @else if (costView(); as view) {
+          <app-line-chart
+            [labels]="labels()"
+            [series]="view.series"
+            [tooltipTitle]="tooltipTitle()"
+            [tooltipLabel]="view.tooltipLabel"
+            [yTick]="vndTick"
+            [ariaLabel]="'Biểu đồ giá vốn ' + currency() + '/VND theo ngày, ' + range() + ' ngày gần nhất'"
+          />
+          @if (costLatest(); as d) {
+            <p class="text-muted text-sm mb-0 mt-2">
+              Mới nhất {{ formatDate(d.date) }}: NH mua <strong>{{ format(d.row.bankBuyPrice) }}</strong> · NH bán
+              <strong>{{ format(d.row.bankSellPrice) }}</strong> VND
+            </p>
+          }
+        } @else {
+          <ng-container
+            *ngTemplateOutlet="empty; context: { text: 'Chưa có giá vốn ' + currency() + ' trong ' + range() + ' ngày gần nhất.' }"
+          />
+        }
+      </section>
+    }
+
+    @if (canCost && canGap) {
+      <hr class="my-4" />
+    }
+
+    @if (canGap) {
+      <section aria-labelledby="gap-chart-title">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+          <h5 id="gap-chart-title" class="mb-0">
+            <i class="ti ti-chart-line text-secondary me-1" aria-hidden="true"></i>Gap lãi suất USD/VND
+            <span class="text-muted f-w-400 f-14">· kỳ hạn {{ tenor() }}, %/năm</span>
+          </h5>
+          <select class="form-select form-select-sm w-auto" aria-label="Kỳ hạn" (change)="selectTenor($event)">
+            @for (t of tenors; track t.tenor) {
+              <option [value]="t.tenor" [selected]="t.tenor === tenor()">{{ t.tenor }} ({{ t.days }} ngày)</option>
+            }
+          </select>
+        </div>
+
+        @switch (gapStatus()) {
+          @case ('loading') {
+            <div class="text-center py-5"><span class="spinner-border spinner-border-sm text-primary" aria-label="Đang tải"></span></div>
+          }
+          @case ('error') {
+            <div class="alert alert-danger mb-0" role="alert">Không tải được dữ liệu đường cong gap.</div>
+          }
+          @default {
+            @if (gapView(); as view) {
+              <app-line-chart
+                [labels]="labels()"
+                [series]="view.series"
+                [tooltipTitle]="tooltipTitle()"
+                [tooltipLabel]="view.tooltipLabel"
+                [yTick]="gapTick"
+                [ariaLabel]="'Biểu đồ gap lãi suất USD/VND kỳ hạn ' + tenor() + ' theo ngày, ' + range() + ' ngày gần nhất'"
+              />
+              @if (gapLatest(); as p) {
+                <p class="text-muted text-sm mb-0 mt-2">
+                  Mới nhất {{ formatDate(p.dataDate) }}: gap mua <strong>{{ format(p.gapBuy) }}</strong> · gap bán
+                  <strong>{{ format(p.gapSell) }}</strong> %/năm · spot {{ format(p.spotBuy) }} / {{ format(p.spotSell) }}
+                </p>
+              }
+              <p class="text-muted text-sm mb-0">
+                <i class="ti ti-point-filled text-danger" aria-hidden="true"></i>
+                Điểm đỏ: thay đổi từ 30 bp trở lên so với ngày có dữ liệu trước đó.
+              </p>
+            } @else {
+              <ng-container
+                *ngTemplateOutlet="empty; context: { text: 'Chưa có phiên đường cong gap trong ' + range() + ' ngày gần nhất.' }"
+              />
+            }
+          }
+        }
+      </section>
+    }
+  </div>
+</div>
+
+<ng-template #empty let-text="text">
+  <div class="text-center py-5 rounded bg-light-secondary">
+    <div class="avatar avatar-xl bg-white mx-auto mb-3">
+      <i class="ti ti-chart-dots-3 text-secondary f-28" aria-hidden="true"></i>
+    </div>
+    <p class="text-muted mb-0 px-3">{{ text }}</p>
+  </div>
+</ng-template>

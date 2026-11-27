@@ -1,0 +1,140 @@
+<div class="card">
+  <div class="card-body">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+      <div>
+        <h4 class="mb-0">Chi nhánh</h4>
+        <small class="text-muted">Danh mục chi nhánh dùng để phân giao cán bộ KDNT, lãnh đạo chi nhánh và khách hàng</small>
+      </div>
+      @if (canManage()) {
+        <div class="d-flex flex-wrap gap-2">
+          <button type="button" class="btn btn-secondary d-inline-flex align-items-center gap-1" (click)="openCreate()">
+            <i class="ti ti-building-plus" aria-hidden="true"></i> Thêm chi nhánh
+          </button>
+          <button type="button" class="btn btn-outline-secondary d-inline-flex align-items-center gap-1" (click)="importOpen.set(true)">
+            <i class="ti ti-file-spreadsheet" aria-hidden="true"></i> Nạp Excel
+          </button>
+        </div>
+      }
+    </div>
+
+    @switch (state().status) {
+      @case ('loading') {
+        <div class="text-center py-5 text-muted">
+          <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Đang tải…
+        </div>
+      }
+      @case ('error') {
+        <div class="alert alert-danger d-flex align-items-center justify-content-between" role="alert">
+          <span>{{ errorMessage() }}</span>
+          <button type="button" class="btn btn-sm btn-outline-danger" (click)="load()">Thử lại</button>
+        </div>
+      }
+      @case ('ok') {
+        @if (items().length === 0) {
+          <div class="text-center py-5 rounded bg-light-primary">
+            <i class="ti ti-building-bank f-28 text-primary" aria-hidden="true"></i>
+            <p class="mb-0 mt-2">Chưa có chi nhánh nào. Thêm trực tiếp hoặc dùng nút Nạp Excel.</p>
+          </div>
+        } @else {
+          <div class="table-responsive">
+            <table class="table table-hover mb-0">
+              <thead>
+                <tr>
+                  <th scope="col">Mã</th>
+                  <th scope="col">Tên chi nhánh</th>
+                  <th scope="col">Khu vực</th>
+                  <th scope="col">Trạng thái</th>
+                  <th scope="col">Cập nhật</th>
+                  @if (canManage()) {
+                    <th scope="col" class="text-end">Thao tác</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (b of items(); track b.id) {
+                  <tr>
+                    <td class="fw-medium">{{ b.code }}</td>
+                    <td>{{ b.name }}</td>
+                    <td>{{ b.region ? regionLabels[b.region] : '—' }}</td>
+                    <td>
+                      @if (b.status === 'ACTIVE') {
+                        <span class="badge bg-light-success">Hoạt động</span>
+                      } @else {
+                        <span class="badge bg-light-danger">Ngừng</span>
+                      }
+                    </td>
+                    <td><small class="text-muted">{{ b.modifiedTime | date: 'dd/MM/yyyy HH:mm' }} · {{ b.modifiedBy }}</small></td>
+                    @if (canManage()) {
+                      <td class="text-end">
+                        <button type="button" class="btn btn-icon bg-light-primary" title="Cập nhật"
+                          [attr.aria-label]="'Cập nhật chi nhánh ' + b.code" (click)="openEdit(b)">
+                          <i class="ti ti-edit" aria-hidden="true"></i>
+                        </button>
+                      </td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      }
+    }
+  </div>
+</div>
+
+<app-modal [open]="dialogOpen()" [title]="editing() ? 'Cập nhật chi nhánh' : 'Thêm chi nhánh'" (closed)="close()">
+  <form [formGroup]="form" (ngSubmit)="submit()" id="branch-form" novalidate>
+    <div class="row g-2">
+      <div class="col-sm-5">
+        <div class="form-floating mb-2">
+          <input id="br-code" class="form-control text-uppercase" formControlName="code" placeholder="x" autocomplete="off"
+            [class.is-invalid]="invalid('code')" />
+          <label for="br-code">Mã chi nhánh</label>
+          <div class="invalid-feedback">2–20 ký tự: chữ, số, _ hoặc -</div>
+        </div>
+      </div>
+      <div class="col-sm-7">
+        <div class="form-floating mb-2">
+          <select id="br-region" class="form-select" formControlName="region">
+            <option [ngValue]="null">Không xác định</option>
+            @for (r of regions; track r) {
+              <option [ngValue]="r">{{ regionLabels[r] }}</option>
+            }
+          </select>
+          <label for="br-region">Khu vực</label>
+        </div>
+      </div>
+    </div>
+    <div class="form-floating mb-2">
+      <input id="br-name" class="form-control" formControlName="name" placeholder="x" [class.is-invalid]="invalid('name')" />
+      <label for="br-name">Tên chi nhánh (in trên bản chào)</label>
+      <div class="invalid-feedback">Vui lòng nhập tên (tối đa 150 ký tự).</div>
+    </div>
+    <div class="form-floating">
+      <select id="br-status" class="form-select" formControlName="status">
+        <option value="ACTIVE">Hoạt động</option>
+        <option value="INACTIVE">Ngừng hoạt động</option>
+      </select>
+      <label for="br-status">Trạng thái</label>
+    </div>
+    @if (dialogError(); as e) {
+      <div class="alert alert-danger mt-3 mb-0" role="alert">{{ e }}</div>
+    }
+  </form>
+  <ng-container modal-footer>
+    <button type="button" class="btn btn-light" (click)="close()">Hủy</button>
+    <button type="submit" form="branch-form" class="btn btn-secondary" [disabled]="saving()">
+      @if (saving()) {
+        <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+      }
+      Lưu
+    </button>
+  </ng-container>
+</app-modal>
+
+<app-excel-import-dialog [open]="importOpen()" path="branches/import" title="Nạp Excel chi nhánh"
+  templateName="mau_chi_nhanh.xlsx"
+  description="Sheet chi_nhanh: ma_cn, ten_cn, trang_thai (hoat_dong | ngung), khu_vuc (Miền Bắc | Miền Trung | Miền Nam, không bắt buộc)."
+  warning="Thêm mới hoặc cập nhật theo mã chi nhánh; chi nhánh không có trong file được giữ nguyên (không xóa)."
+  (closed)="importOpen.set(false)" (applied)="load()" />

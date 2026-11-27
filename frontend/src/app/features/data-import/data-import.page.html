@@ -1,0 +1,97 @@
+<div class="card">
+  <div class="card-body">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+      <div>
+        <h4 class="mb-0">Nạp dữ liệu nguồn</h4>
+        <small class="text-muted">
+          Các bảng chỉ nạp bằng Excel: nhu cầu dự kiến, giao dịch đã chốt, lịch sử doanh số FX, chính sách phòng ngừa,
+          tỷ giá niêm yết USD/EUR. Khách hàng, nghĩa vụ, khoản vay nạp ở màn Khách hàng; ngày nghỉ ở màn Ngày nghỉ.
+        </small>
+      </div>
+      <button type="button" class="btn btn-outline-secondary d-inline-flex align-items-center gap-1" (click)="downloadTemplate()">
+        <i class="ti ti-download" aria-hidden="true"></i> Tải file mẫu (dữ liệu đang dùng)
+      </button>
+    </div>
+
+    <p class="small text-muted mb-2">
+      Tỷ giá niêm yết USD/EUR chỉ dùng để tra <strong>tỷ giá ngày phát hành S₀</strong> (mốc so sánh khi định giá kỳ hạn),
+      không phải giá vốn. Chứng từ phát hành ngoài khoảng dữ liệu đang có thì nhập tay S₀ trên nghĩa vụ.
+    </p>
+    <div class="alert bg-light-warning border-0 small" role="note">
+      Sheet có trong file <strong>thay toàn bộ</strong> bảng cùng tên; sheet không có trong file được giữ nguyên.
+      CIF trong file phải là khách hàng đã có. Một lỗi bất kỳ thì không nạp phần nào.
+    </div>
+
+    <label class="btn btn-secondary d-inline-flex align-items-center gap-1 mb-3" for="import-file">
+      <i class="ti ti-file-upload" aria-hidden="true"></i> Chọn file Excel (.xlsx)
+    </label>
+    <input id="import-file" type="file" class="d-none" accept=".xlsx" (change)="onFileSelected($event)" />
+    @if (file(); as f) {
+      <span class="ms-2 text-muted">{{ f.name }}</span>
+    }
+
+    @if (checking()) {
+      <div class="text-muted"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Đang kiểm tra…</div>
+    }
+    @if (error(); as e) {
+      <div class="alert alert-danger" role="alert">{{ e }}</div>
+    }
+
+    @if (report(); as r) {
+      <app-import-report [report]="r" />
+      @if (!r.applied) {
+        <button type="button" class="btn btn-secondary mt-3" [disabled]="!canApply()" (click)="confirmOpen.set(true)">
+          <i class="ti ti-database-import" aria-hidden="true"></i> Nạp dữ liệu
+        </button>
+      }
+    }
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><h5 class="mb-0">Dữ liệu đang dùng</h5></div>
+  <div class="card-body">
+    <div class="table-responsive">
+      <table class="table table-sm mb-0">
+        <thead>
+          <tr><th scope="col">Bảng</th><th scope="col">Nội dung</th><th scope="col" class="text-end">Số dòng</th><th scope="col">Khoảng dữ liệu</th></tr>
+        </thead>
+        <tbody>
+          @for (t of status(); track t.sheet) {
+            <tr>
+              <td>{{ t.sheet }}</td>
+              <td>{{ t.label }}</td>
+              <td class="text-end">{{ t.rows }}</td>
+              <td>
+                @if (t.fromDate && t.toDate) {
+                  {{ date(t.fromDate) }} → {{ date(t.toDate) }}
+                } @else if (t.sheet.startsWith('lich_su_ty_gia')) {
+                  <span class="text-muted">Chưa có — S₀ phải nhập tay trên từng nghĩa vụ</span>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<app-modal [open]="confirmOpen()" title="Nạp dữ liệu?" (closed)="confirmOpen.set(false)">
+  <p>Các bảng sau sẽ được nạp từ <strong>{{ file()?.name }}</strong>:</p>
+  <ul>
+    @for (s of loadable(); track s.label) {
+      <li>{{ s.label }}: {{ s.text }}</li>
+    }
+  </ul>
+  <p class="mb-0 text-muted small">Các bảng trong file thay thế bảng đang dùng. Thao tác được ghi nhật ký.</p>
+  <ng-container modal-footer>
+    <button type="button" class="btn btn-light" (click)="confirmOpen.set(false)">Quay lại</button>
+    <button type="button" class="btn btn-secondary" [disabled]="applying()" (click)="apply()">
+      @if (applying()) {
+        <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+      }
+      Xác nhận nạp
+    </button>
+  </ng-container>
+</app-modal>

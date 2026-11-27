@@ -1,0 +1,7 @@
+# Development override: run only PostgreSQL in Docker and the backend/frontend from the IDE.
+#   docker compose -f infra/docker/compose.yaml -f infra/docker/compose.dev.yaml --env-file .env up -d postgres
+# The port is bound to localhost only. Default 5433 because a native PostgreSQL may already use 5432.
+services:
+  postgres:
+    ports:
+      - "127.0.0.1:${POSTGRES_DEV_PORT:-5433}:5432"

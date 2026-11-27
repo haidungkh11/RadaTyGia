@@ -1,0 +1,243 @@
+<div class="card">
+  <div class="card-body">
+    <!-- Header -->
+    <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-2">
+      <div>
+        <h4 class="mb-0">Đường cong gap lãi suất</h4>
+        <small class="text-muted">USD/VND · 10 kỳ hạn cố định · gap %/năm và điểm (VND)</small>
+      </div>
+      <a routerLink="/gap-curve/history" class="btn btn-light d-inline-flex align-items-center gap-1">
+        <i class="ti ti-history" aria-hidden="true"></i> Lịch sử gap LS
+      </a>
+    </div>
+
+    @if (loading()) {
+      <div class="text-center py-5 text-muted">
+        <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Đang tải…
+      </div>
+    } @else if (loadError(); as e) {
+      <div class="alert alert-danger d-flex justify-content-between align-items-center" role="alert">
+        {{ e }}
+        <button type="button" class="btn btn-sm btn-outline-danger" (click)="load()">Thử lại</button>
+      </div>
+    } @else if (!canManage()) {
+      <!-- View-only: effective session -->
+      @if (effective(); as eff) {
+        <p class="text-muted">
+          Bảng đang hiệu lực: ngày <strong>{{ fmtDate(eff.version.dataDate) }}</strong>, spot mua
+          <strong>{{ fmt(eff.version.spotBuy) }}</strong>, spot bán <strong>{{ fmt(eff.version.spotSell) }}</strong>
+          · cập nhật bởi &#64;{{ eff.version.createdBy }}.
+        </p>
+        <app-gap-table [rows]="eff.rows" />
+        <p class="small text-muted mt-3 mb-0">
+          * Δ so với phiên trước
+          @if (eff.previous; as p) {
+            (ngày {{ fmtDate(p.dataDate) }})
+          }. Từ 30 bp tô đỏ.
+        </p>
+      } @else {
+        <div class="text-center py-5 rounded bg-light-primary">
+          <i class="ti ti-chart-line f-28 text-primary" aria-hidden="true"></i>
+          <p class="mb-0 mt-2">Chưa có đường cong gap nào được cập nhật.</p>
+        </div>
+      }
+    } @else {
+      <!-- Manager: draft editor -->
+      <p class="text-muted small mb-2">
+        <strong>Cách 1 — nhập trực tiếp:</strong> điền ngày dữ liệu, spot và gap (hoặc điểm) vào bảng bên dưới; ô còn lại tự
+        tính. Kiểm tra cột Δ rồi bấm <strong>Cập nhật</strong>.
+      </p>
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+        <span class="text-muted small"><strong>Cách 2 — từ file:</strong></span>
+        <input #fileInput type="file" class="d-none" accept=".xlsx,.csv" (change)="onFile(fileInput)" />
+        <button type="button" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1" [disabled]="importing()"
+          (click)="fileInput.click()">
+          @if (importing()) {
+            <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+          } @else {
+            <i class="ti ti-file-upload" aria-hidden="true"></i>
+          }
+          Nạp file gap lãi suất (Excel/CSV)
+        </button>
+        <button type="button" class="btn btn-sm btn-link d-inline-flex align-items-center gap-1 px-1" (click)="downloadTemplate()">
+          <i class="ti ti-file-download" aria-hidden="true"></i> Tải file mẫu đường cong
+        </button>
+      </div>
+      <p class="text-muted small">
+        File mẫu gồm sheet <code>ty_gia</code> (ngày, spot mua, spot bán) và sheet <code>duong_cong_gap</code> (kỳ hạn, số ngày,
+        gap mua, gap bán, điểm mua, điểm bán), điền sẵn bảng đang hiệu lực; nếu có cả gap và điểm thì gap được dùng. Nạp file chỉ
+        điền vào bảng nháp bên dưới — vẫn sửa trực tiếp được trước khi Cập nhật.
+      </p>
+
+      @if (importMessage(); as m) {
+        <div class="alert alert-danger" role="alert">
+          <div class="fw-medium mb-1"><i class="ti ti-alert-circle me-1" aria-hidden="true"></i>{{ m }}</div>
+          @if (importErrors().length) {
+            <ul class="mb-0 small">
+              @for (e of importErrors(); track $index) {
+                <li><code>{{ e.field }}</code>: {{ e.message }}</li>
+              }
+            </ul>
+          }
+        </div>
+      }
+
+      <!-- Session: date + spot -->
+      <div class="row g-2 align-items-end mb-3">
+        <div class="col-sm-4 col-lg-3">
+          <label class="form-label small text-muted mb-1" for="gc-date">Ngày dữ liệu</label>
+          <input #dateInput id="gc-date" type="date" class="form-control" [value]="draft().dataDate"
+            [class.is-invalid]="dateBeforeEffective()" (change)="onDate(dateInput.value)" />
+          <div class="invalid-feedback">Không được trước ngày bảng đang hiệu lực.</div>
+        </div>
+        <div class="col-6 col-sm-4 col-lg-3">
+          <label class="form-label small text-muted mb-1" for="gc-spot-buy">Spot mua (VND)</label>
+          <input #spotBuy id="gc-spot-buy" class="form-control text-end" inputmode="decimal" autocomplete="off"
+            placeholder="VD: 25733" [class.is-invalid]="(submitted() || needsSpotHint()) && spotBuyMissing()"
+            [value]="display(draft().spotBuy)" (input)="onSpot('buy', spotBuy.value)" />
+          <div class="invalid-feedback">Nhập spot mua để tính điểm mua.</div>
+        </div>
+        <div class="col-6 col-sm-4 col-lg-3">
+          <label class="form-label small text-muted mb-1" for="gc-spot-sell">Spot bán (VND)</label>
+          <input #spotSell id="gc-spot-sell" class="form-control text-end" inputmode="decimal" autocomplete="off"
+            placeholder="VD: 25740"
+            [class.is-invalid]="spotOrderInvalid() || ((submitted() || needsSpotHint()) && spotSellMissing())"
+            [value]="display(draft().spotSell)" (input)="onSpot('sell', spotSell.value)" />
+          <div class="invalid-feedback">{{ spotOrderInvalid() ? 'Spot bán phải ≥ spot mua.' : 'Nhập spot bán để tính điểm bán.' }}</div>
+        </div>
+        <div class="col-lg-3">
+          @if (suggestion(); as s) {
+            @if (spotSuggestionDiffers()) {
+              <button type="button" class="btn btn-sm btn-light-primary bg-light-primary w-100" (click)="applySuggestion()">
+                <i class="ti ti-report-money me-1" aria-hidden="true"></i>
+                Dùng giá vốn ngày này ({{ fmt(s.spotBuy) }} / {{ fmt(s.spotSell) }})
+              </button>
+            } @else {
+              <small class="text-success"><i class="ti ti-circle-check me-1" aria-hidden="true"></i>Spot khớp bảng giá vốn</small>
+            }
+          } @else if (suggestionMissing()) {
+            <small class="text-muted"><i class="ti ti-info-circle me-1" aria-hidden="true"></i>Chưa có giá vốn USD ngày
+              {{ fmtDate(draft().dataDate) }} — nhập spot thủ công.</small>
+          }
+        </div>
+      </div>
+
+      <!-- Editable table -->
+      <div class="table-responsive gap-table">
+        <table class="table align-middle mb-0">
+          <thead>
+            <tr>
+              <th scope="col">Kỳ hạn</th>
+              <th scope="col" class="text-end">Số ngày</th>
+              <th scope="col" class="text-end">Gap mua %/năm</th>
+              <th scope="col" class="text-end">Gap bán %/năm</th>
+              <th scope="col" class="text-end">Điểm mua (VND)</th>
+              <th scope="col" class="text-end">Điểm bán (VND)</th>
+              <th scope="col">Δ gap mua*</th>
+              <th scope="col">Δ gap bán*</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of draft().rows; track r.tenor; let i = $index) {
+              <tr>
+                <th scope="row">{{ r.tenor }}</th>
+                <td class="text-end">{{ r.days }}</td>
+                <td>
+                  <input #gb class="form-control text-end gap-input" inputmode="decimal" autocomplete="off"
+                    [attr.aria-label]="'Gap mua ' + r.tenor" [class.derived]="r.buyBasis !== 'GAP'"
+                    [class.is-invalid]="r.buyBasis === 'GAP' && invalid(r, 'buy')"
+                    [value]="display(r.gapBuy)" (input)="onCell(i, 'buy', 'gap', gb.value)" />
+                </td>
+                <td>
+                  <input #gs class="form-control text-end gap-input" inputmode="decimal" autocomplete="off"
+                    [attr.aria-label]="'Gap bán ' + r.tenor" [class.derived]="r.sellBasis !== 'GAP'"
+                    [class.is-invalid]="r.sellBasis === 'GAP' && invalid(r, 'sell')"
+                    [value]="display(r.gapSell)" (input)="onCell(i, 'sell', 'gap', gs.value)" />
+                </td>
+                <td>
+                  <input #pb class="form-control text-end gap-input" inputmode="numeric" autocomplete="off"
+                    [attr.aria-label]="'Điểm mua ' + r.tenor" [class.derived]="r.buyBasis !== 'POINT'"
+                    [placeholder]="r.buyBasis === 'GAP' && r.gapBuy !== '' && spotBuyMissing() ? 'cần spot' : ''"
+                    [class.is-invalid]="r.buyBasis === 'POINT' && invalid(r, 'buy')"
+                    [value]="r.pointBuy" (input)="onCell(i, 'buy', 'point', pb.value)" />
+                </td>
+                <td>
+                  <input #ps class="form-control text-end gap-input" inputmode="numeric" autocomplete="off"
+                    [attr.aria-label]="'Điểm bán ' + r.tenor" [class.derived]="r.sellBasis !== 'POINT'"
+                    [placeholder]="r.sellBasis === 'GAP' && r.gapSell !== '' && spotSellMissing() ? 'cần spot' : ''"
+                    [class.is-invalid]="r.sellBasis === 'POINT' && invalid(r, 'sell')"
+                    [value]="r.pointSell" (input)="onCell(i, 'sell', 'point', ps.value)" />
+                </td>
+                <td><app-delta-cell [delta]="delta(r, 'buy')" /></td>
+                <td><app-delta-cell [delta]="delta(r, 'sell')" /></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <p class="small text-muted mt-3 mb-1">
+        Nhập gap hoặc điểm, ô còn lại tự tính: điểm = spot × gap × số ngày / 365 (làm tròn đến đồng); gap từ điểm làm tròn 4 chữ
+        số thập phân. Ô chữ nghiêng là giá trị tự tính.
+      </p>
+      <p class="small text-secondary mb-3">
+        * Δ = thay đổi so với gap phiên trước
+        @if (effective(); as eff) {
+          (bảng đang hiệu lực, ngày {{ fmtDate(eff.version.dataDate) }})
+        } @else {
+          (chưa có phiên nào, đây sẽ là phiên đầu tiên)
+        }. Dấu + là tăng, − là giảm, tính theo %/năm; dòng dưới là số bp và % thay đổi tương đối. Từ 30 bp tô đỏ. Không thay
+        đổi ghi "không đổi".
+        <a routerLink="/gap-curve/history" class="fw-medium">Xem lịch sử gap LS</a>
+      </p>
+
+      @if (errors().length && submitted()) {
+        <div class="alert alert-warning py-2 small mb-2" role="alert">
+          @for (e of errors(); track e) {
+            <div>{{ e }}</div>
+          }
+        </div>
+      }
+
+      <div class="d-flex flex-wrap justify-content-end gap-2">
+        <button type="button" class="btn btn-light" [disabled]="!dirty()" (click)="resetDraft()">
+          <i class="ti ti-arrow-back-up me-1" aria-hidden="true"></i>Hoàn tác nháp
+        </button>
+        <button type="button" class="btn btn-secondary" (click)="openConfirm()" [disabled]="saving()">
+          <i class="ti ti-device-floppy me-1" aria-hidden="true"></i>Cập nhật
+        </button>
+      </div>
+    }
+  </div>
+</div>
+
+<!-- Confirm publish -->
+<app-modal [open]="confirmOpen()" title="Cập nhật đường cong gap" (closed)="confirmOpen.set(false)">
+  <p>
+    Lưu bảng nháp thành phiên mới đang hiệu lực, ngày <strong>{{ fmtDate(draft().dataDate) }}</strong>, spot mua
+    <strong>{{ fmt(draft().spotBuy) }}</strong> / bán <strong>{{ fmt(draft().spotSell) }}</strong>?
+  </p>
+  <ul class="mb-0">
+    <li>{{ changeSummary().changed }}/10 kỳ hạn thay đổi so với phiên trước.</li>
+    @if (changeSummary().alerts > 0) {
+      <li class="text-danger fw-medium">{{ changeSummary().alerts }} giá trị thay đổi từ 30 bp trở lên — hãy kiểm tra lại.</li>
+    }
+  </ul>
+  @if (saveError(); as e) {
+    <div class="alert alert-danger mt-3 mb-0" role="alert">
+      {{ e }}
+      @if (staleError()) {
+        <button type="button" class="btn btn-sm btn-outline-danger ms-2" (click)="confirmOpen.set(false); load()">Tải lại bảng</button>
+      }
+    </div>
+  }
+  <ng-container modal-footer>
+    <button type="button" class="btn btn-light" (click)="confirmOpen.set(false)">Hủy</button>
+    <button type="button" class="btn btn-secondary" [disabled]="saving()" (click)="publish()">
+      @if (saving()) {
+        <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+      }
+      Cập nhật
+    </button>
+  </ng-container>
+</app-modal>
